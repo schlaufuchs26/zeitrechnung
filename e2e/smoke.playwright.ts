@@ -1,20 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Boot smoke test for the template in a real browser (ticket #1197).
- *
- * The template's job is to prove the stack works end to end: dev server,
- * TSX transpilation, React mount, event handling, CSS layout. The happy-dom
- * suite in `tests/` covers component logic; these checks cover the browser
- * only. When a project grows out of the template, keep this file's shape and
- * swap the assertions for that project's real layout contract; see the
- * AnomalyGuessr suite (game repo, ticket #1193) for a worked example.
- *
- * Laptop viewport: 1366x768 minus browser chrome, the common reviewer size
- * and short enough to catch a layout that only fits a tall window.
+ * Browser checks for what happy-dom cannot see: the real bundle, the CSS
+ * layout, and whether a click moves the page around. The happy-dom suite in
+ * `tests/` covers the rules and the component flow.
  */
 
 const LAPTOP = { width: 1280, height: 757 };
+const PHONE = { width: 390, height: 844 };
 
 test("the app boots in a real browser", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -23,54 +16,57 @@ test("the app boots in a real browser", async ({ page }) => {
   await page.setViewportSize(LAPTOP);
   await page.goto("/");
 
-  // React mounted into #root and rendered the app; a broken bundle or a
-  // missing TSX transform would leave the element empty.
   await expect(page.locator("#root")).not.toBeEmpty();
   await expect(
-    page.getByRole("heading", { name: "Bun + TypeScript + React" }),
+    page.getByRole("heading", { name: "Zeitrechnung" }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Bun + TS Template");
-
-  // An uncaught exception on load is a failure even if the markup looks fine.
+  await expect(page).toHaveTitle("Zeitrechnung; name the calendar");
   expect(pageErrors).toEqual([]);
 });
 
-test("the counter button is interactive", async ({ page }) => {
-  await page.setViewportSize(LAPTOP);
-  await page.goto("/");
-
-  const button = page.getByRole("button");
-  await expect(button).toHaveText("clicks: 0");
-
-  await button.click();
-  await expect(button).toHaveText("clicks: 1");
-
-  await button.click();
-  await expect(button).toHaveText("clicks: 2");
-});
-
-test("the shell centers the app without overflowing the laptop viewport", async ({
+test("a document can be answered and the card does not move", async ({
   page,
 }) => {
   await page.setViewportSize(LAPTOP);
   await page.goto("/");
+  await page.getByRole("button", { name: /open the first document/i }).click();
 
-  // The template's layout contract: content centered on both axes and the
-  // page never scrolls. A stray margin or a 100vw child breaks this.
-  const doc = await page.evaluate(() => {
-    const el = document.scrollingElement;
-    return {
-      scrollWidth: el?.scrollWidth ?? 0,
-      scrollHeight: el?.scrollHeight ?? 0,
-      innerWidth: window.innerWidth,
-      innerHeight: window.innerHeight,
-    };
-  });
-  expect(doc.scrollWidth).toBeLessThanOrEqual(doc.innerWidth);
-  expect(doc.scrollHeight).toBeLessThanOrEqual(doc.innerHeight + 1);
+  const card = page.locator(".doc");
+  await expect(card).toBeVisible();
+  const before = await card.boundingBox();
+  if (!before) throw new Error("the document card has no layout box");
+  await expect(page.getByTestId("doc-date")).toHaveText("๑๔/๐๓/๒๕๖๙");
 
-  const root = await page.locator("#root").boundingBox();
-  if (!root) throw new Error("the app root has no layout box");
-  const center = root.x + root.width / 2;
-  expect(Math.abs(center - LAPTOP.width / 2)).toBeLessThanOrEqual(1);
+  // Opening a hint must not move the paper above it.
+  await page.getByRole("button", { name: /the digits/i }).click();
+  const afterHint = await card.boundingBox();
+  if (!afterHint) throw new Error("the document card lost its box");
+  expect(Math.abs(afterHint.y - before.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(afterHint.height - before.height)).toBeLessThanOrEqual(1);
+
+  // Answer through the suggestion list, the way a player does.
+  await page.getByTestId("guess-input").fill("thai");
+  await page.getByRole("button", { name: "Thai Buddhist (BE)" }).click();
+  await expect(page.getByTestId("reveal")).toBeVisible();
+  await expect(page.getByTestId("round-points")).toHaveText("880 points");
+  await expect(card).toBeVisible();
+});
+
+test("nothing overflows on a laptop or a phone", async ({ page }) => {
+  for (const viewport of [LAPTOP, PHONE]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page
+      .getByRole("button", { name: /open the first document/i })
+      .click();
+
+    const overflow = await page.evaluate(() => {
+      const el = document.scrollingElement;
+      return {
+        scrollWidth: el?.scrollWidth ?? 0,
+        innerWidth: window.innerWidth,
+      };
+    });
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+  }
 });

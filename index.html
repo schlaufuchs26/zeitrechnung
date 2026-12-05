@@ -3,29 +3,166 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bun + TS Template</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦊</text></svg>">
+  <title>Zeitrechnung; name the calendar</title>
+  <meta name="description" content="Ten documents, each dated in a calendar you have to name: Thai Buddhist, Solar Hijri, Ethiopic, Mayan Long Count and more." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗓️</text></svg>">
   <style>
     :root {
-      --bg: #0d0d0d;
-      --surface: #1a1a1a;
-      --text: #e0e0e0;
-      --muted: #888;
-      --accent: #f0a040;
+      --bg: #101014;
+      --bg-soft: #17171c;
+      --paper: #f4efe4;
+      --ink: #24211b;
+      --ink-soft: #6d6456;
+      --line: #d8cfbe;
+      --accent: #b9522f;
+      --text: #e7e2d8;
+      --muted: #8c8478;
+      --ok: #6f8f5a;
+      --bad: #a8432f;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: var(--bg);
+      background:
+        radial-gradient(120% 90% at 50% -10%, #1c1b22 0%, var(--bg) 60%);
       color: var(--text);
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       min-height: 100vh;
       display: flex;
-      align-items: center;
       justify-content: center;
+      padding: 32px 16px 64px;
+      line-height: 1.5;
     }
-    #root {
-      text-align: center;
+    #root { width: 100%; max-width: 720px; }
+    h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: 0.01em; }
+    h2 { font-size: 1.05rem; font-weight: 600; }
+    p { color: var(--text); }
+    .lede { color: var(--muted); margin-top: 10px; max-width: 52ch; }
+    .topline {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 16px; margin-bottom: 18px;
     }
+    .roundno { font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .score { font-variant-numeric: tabular-nums; font-size: 0.9rem; color: var(--muted); }
+    .score strong { color: var(--text); font-weight: 600; }
+
+    .doc {
+      position: relative;
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 26px 26px 18px;
+      min-height: 232px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+      overflow: hidden;
+    }
+    .doc::before {
+      content: "";
+      position: absolute; inset: 0;
+      background-image: repeating-linear-gradient(0deg, rgba(120, 100, 70, 0.045) 0 1px, transparent 1px 4px);
+      pointer-events: none;
+    }
+    .doc-type {
+      font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--ink-soft); padding-right: 72px;
+    }
+    .doc-date {
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+        "Noto Serif", "Noto Sans Thai", "Noto Sans Arabic", "Noto Sans Devanagari",
+        "Noto Sans Ethiopic", "Noto Sans Hebrew", "Noto Serif CJK SC", "Hiragino Mincho ProN",
+        serif;
+      font-size: clamp(1.9rem, 7.4vw, 3.3rem);
+      line-height: 1.2;
+      margin: 14px 0 6px;
+      letter-spacing: 0.01em;
+    }
+    .doc-translit { font-size: 0.92rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+    .doc-foot {
+      display: flex; justify-content: space-between; gap: 12px;
+      margin-top: 22px; padding-top: 10px; border-top: 1px solid var(--line);
+      font-size: 0.7rem; letter-spacing: 0.1em; color: var(--ink-soft); text-transform: uppercase;
+    }
+    .stamp {
+      position: absolute; top: 16px; right: 16px;
+      width: 62px; height: 62px; border-radius: 50%;
+      border: 2px solid rgba(185, 82, 47, 0.55);
+      display: grid; place-items: center; text-align: center;
+      color: rgba(185, 82, 47, 0.85);
+      font-size: 0.58rem; letter-spacing: 0.08em; line-height: 1.15;
+      transform: rotate(-8deg);
+    }
+
+    .panel { margin-top: 22px; min-height: 236px; }
+    .label { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+    .hints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .hint-btn {
+      background: var(--bg-soft); color: var(--text); border: 1px solid #2c2c34;
+      border-radius: 999px; padding: 7px 14px; font-size: 0.82rem; cursor: pointer;
+    }
+    .hint-btn:hover:not(:disabled) { border-color: #45454f; }
+    .hint-btn:disabled { color: var(--muted); cursor: default; border-style: dashed; }
+    .hint-text { margin-top: 10px; display: grid; gap: 6px; }
+    .hint-item { font-size: 0.88rem; color: #d6d0c4; }
+    .hint-item b { color: var(--accent); font-weight: 600; }
+
+    .guess { margin-top: 18px; position: relative; }
+    .guess-row { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1; background: var(--bg-soft); border: 1px solid #2c2c34; color: var(--text);
+      border-radius: 6px; padding: 11px 12px; font-size: 0.95rem; font-family: inherit;
+    }
+    input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .primary {
+      background: var(--accent); color: #fff5ee; border: none; border-radius: 6px;
+      padding: 11px 20px; font-size: 0.92rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .primary:hover { background: #c65c36; }
+    .primary:disabled { opacity: 0.45; cursor: default; }
+    .ghost {
+      background: transparent; color: var(--text); border: 1px solid #33333d;
+      border-radius: 6px; padding: 10px 18px; font-size: 0.9rem; cursor: pointer; font-family: inherit;
+    }
+    .ghost:hover { border-color: #4b4b57; }
+    .suggestions {
+      position: absolute; left: 0; right: 0; top: 46px; z-index: 5;
+      background: #1d1d24; border: 1px solid #33333d; border-radius: 6px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5); overflow: hidden;
+    }
+    .suggestions button {
+      display: block; width: 100%; text-align: left; background: transparent; color: var(--text);
+      border: none; padding: 9px 12px; font-size: 0.9rem; cursor: pointer; font-family: inherit;
+    }
+    .suggestions button:hover { background: #26262f; }
+    .wrong { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .wrong span {
+      font-size: 0.78rem; color: #d8b3a7; background: rgba(168, 67, 47, 0.14);
+      border: 1px solid rgba(168, 67, 47, 0.35); border-radius: 999px; padding: 3px 10px;
+    }
+    .tries { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+
+    .reveal { margin-top: 22px; background: var(--bg-soft); border: 1px solid #2a2a33; border-radius: 8px; padding: 20px; }
+    .verdict { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+    .verdict h2 { font-size: 1.15rem; }
+    .verdict .pts { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); }
+    .facts { display: grid; gap: 12px; margin-top: 16px; }
+    .fact dt { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+    .fact dd { font-size: 0.92rem; color: #ddd7cb; margin-top: 2px; }
+    .next-row { margin-top: 18px; display: flex; justify-content: flex-end; }
+
+    .summary-total { font-size: 3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .summary-total small { font-size: 1rem; color: var(--muted); font-weight: 400; }
+    .summary-list { margin-top: 22px; display: grid; gap: 8px; }
+    .summary-row {
+      display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 12px; align-items: baseline;
+      font-size: 0.9rem; padding: 8px 0; border-bottom: 1px solid #23232b;
+    }
+    .summary-row .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .summary-row .p { font-variant-numeric: tabular-nums; color: var(--muted); }
+    .summary-row .p.zero { color: #b9836f; }
+    .summary-row .miss { color: #c9a79b; font-size: 0.8rem; }
+    .actions { margin-top: 24px; display: flex; gap: 10px; }
+    .footnote { margin-top: 28px; font-size: 0.76rem; color: #6f6a61; }
+    .footnote a { color: #9c9488; }
   </style>
 </head>
 <body>

@@ -1,106 +1,65 @@
-# 🦊 frontend-template
+# Zeitrechnung
 
-[![coverage](https://raw.githubusercontent.com/schlaufuchs26/frontend-template/badge/coverage.svg)](https://github.com/schlaufuchs26/frontend-template/actions/workflows/test.yml?query=branch%3Amain)
+Ten documents, each dated in a calendar that is not the Gregorian one: a
+vaccination record from a provincial health office, a university transcript, a
+museum label for a carved stela. Name the calendar the date is written in.
 
-Minimal [Bun](https://bun.sh) + TypeScript + React starter for static web projects. Ships to GitHub Pages, devs locally with HMR.
+Live: https://schlaufuchs26.github.io/zeitrechnung/
 
-## Quick Start
+## How it plays
+
+- Ten rounds, each one document. 1000 points for a first-try answer, 600 for a
+  second, 300 for a third, nothing after three misses. 10,000 points in total.
+- Hints cost 120 points each, whether you buy one or all three: the digits, the
+  size of the year count, and where the calendar is used.
+- The answer box filters eighteen calendars, so Minguo, Juche, Solar Hijri and
+  Islamic Hijri sit next to each other and can be told apart.
+- The reveal names the calendar, says how it counts, gives the conversion rule,
+  names who uses it today, and says what would have given it away.
+
+## The two inference routes
+
+**Read the marks (no specialist knowledge).** Every date is printed in the
+script and numbering system of the place it comes from. Thai, Persian,
+Devanagari, Ethiopic and Hebrew numerals, Arabic-Indic digits, kanji and
+Hebrew letters all point at a script, and a script points at a region. Month
+names do the same job: `ግንቦት` (Genbot), `بشنس` (Bashans), `माघ` (Magha) and
+`ניסן` (Nisan) each belong to one calendar family, and anyone who can compare
+letterforms can place them.
+
+**Do the arithmetic (also no specialist knowledge).** The year number is a
+fingerprint of its epoch. A document dated 2569 when ours says 2026 counts from
+543 years earlier; 1741 counts from 284 CE; 113 counts from 1912; 2017 counts
+from 8 CE; 5786 counts from 3761 BCE; five dot-separated numbers that step by
+18 in one place count days from 3114 BCE. The gap is the calendar, even if you
+have never heard its name: the reveal then tells you what the epoch was.
+
+**Know the calendar (the specialist shortcut).** Reiwa 7, Minguo 113, Juche
+114, Saka 1947: if you already know the eras, the round takes a second.
+
+## Data
+
+The ten dates are computed, not typed: every printed date was derived from its
+Gregorian day with ICU's calendar implementations (the data behind
+`Intl.DateTimeFormat` in every browser), then written into
+`src/data/rounds.ts`. `tests/rounds.test.ts` re-derives each year from the ISO
+date and fails if a printed date drifts. The Mayan round has no ICU calendar,
+so its Long Count is computed by `mayanLongCount()` and tested against
+13.0.0.0.0 = 21 December 2012.
+
+Background: [List of calendars](https://en.wikipedia.org/wiki/List_of_calendars),
+[Epoch](https://en.wikipedia.org/wiki/Epoch).
+
+## Development
 
 ```bash
-curl -fsSL https://bun.sh/install | bash  # if you haven't already
-
-git clone https://github.com/schlaufuchs26/frontend-template.git
-cd frontend-template
 bun install
-bun dev
+bun index.html          # dev server
+bun run checks          # format, tsc, biome, knip, unit tests with coverage
+bun run test:e2e        # Playwright, needs a Chromium
+bun run build           # dist/ for GitHub Pages
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-## Structure
-
-```
-index.html          — entry point for dev server and production build
-frontend.tsx         — React app (TSX)
-package.json        — React 19 + dev tooling
-tsconfig.json       — strict TS, ESNext
-bunfig.toml         — test preload + coverage thresholds
-biome.json          — formatter + linter config
-knip.json           — dead code detection
-playwright.config.ts — browser-test config (dev-server, Chromium path)
-.githooks/          — pre-commit hook (runs bun run checks)
-.github/workflows/  — CI: test, e2e, lint, typecheck, deploy, dead code
-scripts/            — coverage report + badge generators
-tests/              — Happy DOM + Testing Library setup, component tests
-e2e/                — Playwright browser tests (real Chromium)
-```
-
-## Scripts
-
-| Command | What it does |
-|---|---|
-| `bun dev` | Dev server with HMR on :3000 |
-| `bun run build` | Bundle index.html → dist/ (minified, production React) |
-| `bun test` | Run tests |
-| `bun run test:e2e` | Browser tests in real Chromium (needs a browser) |
-| `bun run test:coverage` | Text coverage report |
-| `bun run test:ci` | Generate coverage/lcov.info for CI |
-| `bun run checks` | Format + typecheck + lint + dead code + tests |
-
-### Production build
-
-`bun run build` clears `dist/`, then bundles with `--minify` and pins
-`process.env.NODE_ENV="production"`. Both flags are required: without them
-React ships its development build, which for this template is 975 kB with
-prop-type checks and dev warnings instead of 186 kB (measured 2026-09-11,
-Bun 1.3.13). Verify a build with `grep -c "process.env" dist/*.js` (prints
-0 when the define applied); `tests/build.test.ts` runs the build and fails
-on dev-only code.
-
-## Deploy
-
-Push to `main` and GitHub Actions deploys to Pages automatically:
-
-- **Build:** `bun install && bun run build`
-- **Deploy:** `dist/` → `https://schlaufuchs26.github.io/frontend-template/`
-
-Manual trigger: Actions → Deploy to GitHub Pages → Run workflow.
-
-## Testing
-
-Bun's built-in test runner + Happy DOM + Testing Library. Pre-configured in `bunfig.toml`. Tests auto-discover: `*.test.{ts,tsx}`, `*.spec.{ts,tsx}`.
-
-```bash
-bun test                   # run all tests
-bun run test:coverage      # text coverage report
-bun run test:ci            # generate coverage/lcov.info
-bun test --watch           # watch mode
-```
-
-### Coverage
-
-Thresholds enforced at 80% lines/functions/statements. On every push to `main`, the workflow generates a badge and force-pushes it to the `badge` branch — a single orphan commit, no history clutter. PRs get a sticky comment with per-file coverage.
-
-### Browser tests (Playwright)
-
-`bun run test:e2e` drives real Chromium against the dev server:
-`playwright.config.ts` starts `bun index.html` on port 4173, and
-`e2e/smoke.playwright.ts` checks the app boots, the counter reacts to a real
-click, and the shell centers without overflowing a 1280x757 laptop viewport.
-happy-dom has no layout engine, so geometry regressions pass every unit test;
-this suite is where they get caught. When a project outgrows the template,
-keep the file's shape and replace the assertions with that project's layout
-contract.
-
-CI installs Playwright's Chromium (`bunx playwright install --with-deps
-chromium`). On a box that ships Chromium via nix, like the fuchs host, set
-`PLAYWRIGHT_CHROMIUM_PATH` or rely on the default
-`/home/exedev/.nix-profile/bin/chromium` when it exists. A failing run uploads
-its HTML report as a workflow artifact.
-
-## Philosophy
-
-- **Zero-config dev server.** `bun index.html` gives you HMR, TSX transpilation, SPA routing, and bundling with no setup.
-- **No framework lock-in.** Just React. Swap to Vue, Svelte, or vanilla — change `frontend.tsx` and go.
-- **HTML-first.** Same `index.html` is the dev entry point and the build entry point. No dual files, no glue code.
-- **Grows with you.** Start here, add Tailwind, shadcn, whatever. No scaffolding to undo.
+Code: `src/game/engine.ts` holds the rules (matching, scoring, the state
+machine) with no React in it; `src/data/` holds the calendars and the rounds;
+`src/components/` is the UI.
